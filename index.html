@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Lista de alimentos (diabetes) — Selección y guardado</title>
+  <meta name="description" content="Selecciona frutas, verduras y carnes aptas para diabetes. Guarda automático y atajo para iPhone." />
+  <meta name="theme-color" content="#0f9d58" />
+
+  <!-- iOS web app meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Alimentos Diabetes" />
+
+  <!-- Iconos Apple / PWA -->
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180x180.png" />
+  <link rel="apple-touch-icon" sizes="1024x1024" href="apple-touch-icon-1024x1024.png" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-512.png" />
+
+  <style>
+    :root {
+      --brand: #0f9d58;
+      --brand-2: #0b7d44;
+      --bg: #ffffff;
+      --muted: #f5f7fa;
+      --text: #1f2937;
+      --subtext: #4b5563;
+      --accent: #2563eb;
+      --chip: #ecfdf5;
+      --chip-text: #065f46;
+      --warn: #92400e;
+      --warn-bg: #fff7ed;
+      --border: #e5e7eb;
+      --shadow: 0 2px 8px rgba(0,0,0,.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.35;
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 10; background: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+      border-bottom: 1px solid var(--border); padding: 12px 16px env(safe-area-inset-top);
+    }
+    header .title { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .logo-dot { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, var(--brand), var(--brand-2)); box-shadow: inset 0 0 0 2px #fff, 0 1px 3px rgba(0,0,0,.1); }
+    h1 { font-size: 18px; margin: 0; }
+    .hint { font-size: 12px; color: var(--subtext); }
+
+    .controls { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 8px; }
+    @media (min-width: 680px) { .controls { grid-template-columns: 1.2fr .8fr; } }
+    .search { display: flex; gap: 8px; align-items: center; background: var(--muted); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+    .search input { width: 100%; border: none; outline: none; background: transparent; font-size: 14px; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn, button { appearance: none; border: 1px solid var(--border); background: #fff; color: var(--text); padding: 8px 12px; border-radius: 10px; font-size: 14px; cursor: pointer; box-shadow: var(--shadow); }
+    .btn.primary { background: var(--brand); color: #fff; border-color: var(--brand-2); }
+    .btn.ghost { background: var(--muted); }
+    .btn:active { transform: translateY(1px); }
+
+    main { padding: 14px 16px 120px; }
+    .section { margin-top: 14px; border: 1px solid var(--border); border-radius: 12px; overflow: clip; background: #fff; box-shadow: var(--shadow); }
+    .section header { position: relative; top: auto; z-index: 1; background: #fff; border-bottom: 1px solid var(--border); padding: 12px 14px; }
+    .section h2 { font-size: 16px; margin: 0; }
+    .section .actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .list { display: grid; grid-template-columns: 1fr; gap: 0; }
+    @media (min-width: 640px) { .list { grid-template-columns: 1fr 1fr; } }
+    .item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px dashed var(--border); background: #fff; }
+    .item:last-child { border-bottom: none; }
+    .left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .left label { font-size: 15px; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .badge { font-size: 11px; padding: 2px 6px; border-radius: 999px; background: var(--chip); color: var(--chip-text); border: 1px solid #a7f3d0; }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); border-color: #fed7aa; }
+
+    .selected-panel { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); backdrop-filter: saturate(1.2) blur(6px); border-top: 1px solid var(--border); box-shadow: 0 -6px 16px rgba(0,0,0,.08); }
+    .selected-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .selected-list { display: flex; gap: 6px; flex-wrap: wrap; max-height: 32vh; overflow: auto; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 13px; border-radius: 999px; background: var(--muted); border: 1px solid var(--border); }
+    .chip button { padding: 0 6px; border-radius: 999px; border: none; background: transparent; color: var(--subtext); }
+    .small { font-size: 12px; color: var(--subtext); }
+    .notice { margin: 12px 0; padding: 10px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--border); font-size: 13px; color: var(--subtext); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <div class="logo-dot" aria-hidden="true"></div>
+      <h1>Alimentos aptos (diabetes) — Selección rápida</h1>
+    </div>
+    <div class="hint">Busca, filtra por categoría y marca lo que comes o planeas comprar. Se guarda automáticamente.</div>
+
+    <div class="controls">
+      <div class="search" role="search">
+        🔎
+        <input id="q" type="search" placeholder="Buscar (p. ej., 'fresa', 'pollo', 'brócoli')…" autocomplete="off" />
+      </div>
+      <div class="filters" role="group" aria-label="Filtros de categoría">
+        <button class="btn ghost" data-filter="all">Todo</button>
+        <button class="btn ghost" data-filter="Frutas">Frutas</button>
+        <button class="btn ghost" data-filter="Verduras y legumbres">Verduras y legumbres</button>
+        <button class="btn ghost" data-filter="Carnes y proteínas animales">Carnes y proteínas animales</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" aria-live="polite">
+    <!-- Las secciones se inyectan por JS -->
+  </main>
+
+  <section class="selected-panel" aria-live="polite" aria-label="Seleccionados">
+    <div class="selected-header">
+      <div>
+        <strong>Seleccionados: <span id="selected-count">0</span></strong>
+        <span class="small" id="selected-summary"></span>
+      </div>
+      <div class="actions">
+        <button id="clear" class="btn">Limpiar</button>
+        <button id="copy" class="btn primary">Copiar lista</button>
+      </div>
+    </div>
+    <div id="selected-list" class="selected-list"></div>
+    <div class="notice">
+      <strong>Aviso:</strong> Lista de referencia general. Ajusta porciones y opciones con tu profesional de salud. La <em>toronja</em> puede interactuar con ciertos medicamentos.
+    </div>
+  </section>
+
+  <script>
+    // --- Datos: lista amplia ---
+    const DATA = [
+      { n: "Manzana", c: "Frutas" },
+      { n: "Pera", c: "Frutas" },
+      { n: "Durazno (melocotón)", c: "Frutas" },
+      { n: "Ciruela", c: "Frutas" },
+      { n: "Nectarina", c: "Frutas" },
+      { n: "Albaricoque (chabacano)", c: "Frutas" },
+      { n: "Cereza", c: "Frutas", tag: "moderación" },
+      { n: "Fresa", c: "Frutas" },
+      { n: "Frambuesa", c: "Frutas" },
+      { n: "Mora", c: "Frutas" },
+      { n: "Arándano (blueberry)", c: "Frutas" },
+      { n: "Grosella", c: "Frutas" },
+      { n: "Uva", c: "Frutas", tag: "moderación" },
+      { n: "Naranja", c: "Frutas" },
+      { n: "Mandarina", c: "Frutas" },
+      { n: "Toronja (pomelo)", c: "Frutas", tag: "moderación" },
+      { n: "Limón", c: "Frutas" },
+      { n: "Lima", c: "Frutas" },
+      { n: "Kiwi", c: "Frutas" },
+      { n: "Papaya", c: "Frutas" },
+      { n: "Guayaba", c: "Frutas" },
+      { n: "Pitahaya (dragon fruit)", c: "Frutas" },
+      { n: "Granada", c: "Frutas", tag: "moderación" },
+      { n: "Melón cantalupo", c: "Frutas", tag: "moderación" },
+      { n: "Melón verde (honeydew)", c: "Frutas", tag: "moderación" },
+      { n: "Sandía", c: "Frutas", tag: "moderación" },
+      { n: "Mango", c: "Frutas", tag: "moderación" },
+      { n: "Plátano/banana", c: "Frutas", tag: "moderación" },
+      { n: "Tuna (fruto del nopal)", c: "Frutas", tag: "moderación" },
+      { n: "Higo", c: "Frutas", tag: "moderación" },
+      { n: "Maracuyá (parchita)", c: "Frutas", tag: "moderación" },
+      { n: "Litchi", c: "Frutas", tag: "moderación" },
+      { n: "Carambola", c: "Frutas" },
+      { n: "Aguacate", c: "Frutas" },
+
+      // VERDURAS Y LEGUMBRES
+      { n: "Espinaca", c: "Verduras y legumbres" },
+      { n: "Acelga", c: "Verduras y legumbres" },
+      { n: "Col rizada (kale)", c: "Verduras y legumbres" },
+      { n: "Berros", c: "Verduras y legumbres" },
+      { n: "Lechuga romana", c: "Verduras y legumbres" },
+      { n: "Lechuga orejona", c: "Verduras y legumbres" },
+      { n: "Lechuga iceberg", c: "Verduras y legumbres" },
+      { n: "Arúgula (rúcula)", c: "Verduras y legumbres" },
+      { n: "Brócoli", c: "Verduras y legumbres" },
+      { n: "Coliflor", c: "Verduras y legumbres" },
+      { n: "Repollo (col blanca/morada)", c: "Verduras y legumbres" },
+      { n: "Coles de Bruselas", c: "Verduras y legumbres" },
+      { n: "Bok choy", c: "Verduras y legumbres" },
+      { n: "Zanahoria", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Betabel (remolacha)", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Rábano", c: "Verduras y legumbres" },
+      { n: "Nabo", c: "Verduras y legumbres" },
+      { n: "Colinabo (kohlrabi)", c: "Verduras y legumbres" },
+      { n: "Jícama", c: "Verduras y legumbres" },
+      { n: "Apio", c: "Verduras y legumbres" },
+      { n: "Pepino", c: "Verduras y legumbres" },
+      { n: "Calabacita (zucchini)", c: "Verduras y legumbres" },
+      { n: "Calabaza de castilla", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Chayote", c: "Verduras y legumbres" },
+      { n: "Berenjena", c: "Verduras y legumbres" },
+      { n: "Tomate (jitomate)", c: "Verduras y legumbres" },
+      { n: "Tomate cherry", c: "Verduras y legumbres" },
+      { n: "Pimiento rojo", c: "Verduras y legumbres" },
+      { n: "Pimiento verde", c: "Verduras y legumbres" },
+      { n: "Pimiento amarillo", c: "Verduras y legumbres" },
+      { n: "Chile poblano", c: "Verduras y legumbres" },
+      { n: "Chile jalapeño", c: "Verduras y legumbres" },
+      { n: "Chile serrano", c: "Verduras y legumbres" },
+      { n: "Chile habanero", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Cebolla blanca", c: "Verduras y legumbres" },
+      { n: "Cebolla morada", c: "Verduras y legumbres" },
+      { n: "Cebollín", c: "Verduras y legumbres" },
+      { n: "Poro (puerro)", c: "Verduras y legumbres" },
+      { n: "Ajo", c: "Verduras y legumbres" },
+      { n: "Chalote", c: "Verduras y legumbres" },
+      { n: "Champiñón", c: "Verduras y legumbres" },
+      { n: "Setas", c: "Verduras y legumbres" },
+      { n: "Portobello", c: "Verduras y legumbres" },
+      { n: "Shiitake", c: "Verduras y legumbres" },
+      { n: "Enoki", c: "Verduras y legumbres" },
+      { n: "Alcachofa", c: "Verduras y legumbres" },
+      { n: "Espárragos", c: "Verduras y legumbres" },
+      { n: "Nopal", c: "Verduras y legumbres" },
+      { n: "Germen de alfalfa", c: "Verduras y legumbres" },
+      { n: "Brotes de brócoli", c: "Verduras y legumbres" },
+      { n: "Germinados mixtos", c: "Verduras y legumbres" },
+      { n: "Hierbas: cilantro", c: "Verduras y legumbres" },
+      { n: "Hierbas: perejil", c: "Verduras y legumbres" },
+      { n: "Hierbas: albahaca", c: "Verduras y legumbres" },
+      { n: "Hierbas: hierbabuena/menta", c: "Verduras y legumbres" },
+      { n: "Hierbas: romero", c: "Verduras y legumbres" },
+      { n: "Hierbas: tomillo", c: "Verduras y legumbres" },
+      { n: "Hierbas: orégano", c: "Verduras y legumbres" },
+      { n: "Jengibre fresco", c: "Verduras y legumbres" },
+      { n: "Cúrcuma fresca", c: "Verduras y legumbres" },
+      { n: "Alga nori (sin salsas)", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Wakame", c: "Verduras y legumbres", tag: "moderación" },
+
+      // Legumbres / cereales con porción
+      { n: "Frijol negro", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Frijol pinto/bayo", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Frijol peruano", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Frijoles de la olla (sin grasa añadida)", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Garbanzos", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Lentejas", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Habas", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Edamame (soya verde)", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Chícharos (guisantes)", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Elote/maíz", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Papa (al horno/hervida, con piel)", c: "Verduras y legumbres", tag: "moderación" },
+      { n: "Camote/batata", c: "Verduras y legumbres", tag: "moderación" },
+
+      // CARNES Y PROTEÍNAS ANIMALES
+      { n: "Pollo (pechuga, muslo sin piel)", c: "Carnes y proteínas animales" },
+      { n: "Pavo (pechuga, molido magro)", c: "Carnes y proteínas animales" },
+      { n: "Res magra (lomo, solomillo, aguayón, bola)", c: "Carnes y proteínas animales" },
+      { n: "Ternera magra", c: "Carnes y proteínas animales" },
+      { n: "Cerdo magro (lomo, solomillo)", c: "Carnes y proteínas animales" },
+      { n: "Cordero magro (pierna, sin grasa visible)", c: "Carnes y proteínas animales" },
+      { n: "Conejo", c: "Carnes y proteínas animales" },
+      { n: "Huevos", c: "Carnes y proteínas animales" },
+      { n: "Salmón", c: "Carnes y proteínas animales" },
+      { n: "Trucha", c: "Carnes y proteínas animales" },
+      { n: "Atún", c: "Carnes y proteínas animales" },
+      { n: "Sardina", c: "Carnes y proteínas animales" },
+      { n: "Caballa (macarela)", c: "Carnes y proteínas animales" },
+      { n: "Bacalao", c: "Carnes y proteínas animales" },
+      { n: "Tilapia", c: "Carnes y proteínas animales" },
+      { n: "Robalo", c: "Carnes y proteínas animales" },
+      { n: "Huachinango", c: "Carnes y proteínas animales" },
+      { n: "Mero", c: "Carnes y proteínas animales" },
+      { n: "Dorado (mahi-mahi)", c: "Carnes y proteínas animales" },
+      { n: "Camarón", c: "Carnes y proteínas animales" },
+      { n: "Pulpo", c: "Carnes y proteínas animales" },
+      { n: "Calamar", c: "Carnes y proteínas animales" },
+      { n: "Mejillón", c: "Carnes y proteínas animales" },
+      { n: "Almeja", c: "Carnes y proteínas animales" },
+      { n: "Ostión", c: "Carnes y proteínas animales" },
+      { n: "Jaiba/Cangrejo", c: "Carnes y proteínas animales" }
+    ];
+
+    const KEY = "diabeta:selected:v1";
+    let selected = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    let query = "";
+    let categoryFilter = "all";
+
+    const $ = (sel, el = document) => el.querySelector(sel);
+    const $$ = (sel, el = document) => Array.from(el.querySelectorAll(sel));
+
+    function buildSection(cat, items) {
+      const section = document.createElement("section");
+      section.className = "section";
+      section.dataset.category = cat;
+
+      const h = document.createElement("header");
+      const title = document.createElement("h2");
+      title.textContent = cat;
+      h.appendChild(title);
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      const btnAll = Object.assign(document.createElement("button"), { className: "btn", textContent: "Seleccionar visibles" });
+      const btnNone = Object.assign(document.createElement("button"), { className: "btn", textContent: "Quitar selección visibles" });
+      actions.append(btnAll, btnNone);
+      h.appendChild(actions);
+
+      const list = document.createElement("div");
+      list.className = "list";
+
+      items.forEach(item => {
+        const id = "chk-" + item.n.toLowerCase().replace(/[^a-z0-9]+/gi, "-");
+        const row = document.createElement("div");
+        row.className = "item";
+        row.dataset.name = item.n;
+        row.dataset.category = item.c;
+
+        const left = document.createElement("div");
+        left.className = "left";
+
+        const cb = Object.assign(document.createElement("input"), { type: "checkbox", id });
+        cb.checked = selected.has(item.n);
+
+        cb.addEventListener("change", () => {
+          if (cb.checked) selected.add(item.n);
+          else selected.delete(item.n);
+          persist();
+          updateSelectedPanel();
+        });
+
+        const lab = document.createElement("label");
+        lab.htmlFor = id;
+        lab.textContent = item.n;
+
+        const badges = document.createElement("div");
+        badges.className = "badges";
+        if (item.tag === "moderación") {
+          const b = document.createElement("span");
+          b.className = "badge warn";
+          b.textContent = "moderación";
+          badges.appendChild(b);
+        }
+
+        left.append(cb, lab);
+        row.append(left, badges);
+        list.appendChild(row);
+      });
+
+      btnAll.addEventListener("click", () => {
+        $$(".item", list).forEach(row => {
+          const name = row.dataset.name;
+          const cb = $("input[type=checkbox]", row);
+          if (!cb.disabled && !cb.checked) {
+            cb.checked = true;
+            selected.add(name);
+          }
+        });
+        persist(); updateSelectedPanel();
+      });
+      btnNone.addEventListener("click", () => {
+        $$(".item", list).forEach(row => {
+          const name = row.dataset.name;
+          const cb = $("input[type=checkbox]", row);
+          if (cb.checked) {
+            cb.checked = false;
+            selected.delete(name);
+          }
+        });
+        persist(); updateSelectedPanel();
+      });
+
+      section.append(h, list);
+      return section;
+    }
+
+    function render() {
+      const root = $("#app");
+      root.innerHTML = "";
+
+      const cats = ["Frutas", "Verduras y legumbres", "Carnes y proteínas animales"];
+      cats.forEach(cat => {
+        const items = DATA
+          .filter(x => x.c === cat)
+          .filter(x => categoryFilter === "all" || x.c === categoryFilter)
+          .filter(x => x.n.toLowerCase().includes(query));
+
+        if (items.length) {
+          root.appendChild(buildSection(cat, items));
+        }
+      });
+
+      updateSelectedPanel();
+    }
+
+    function updateSelectedPanel() {
+      const list = document.getElementById("selected-list");
+      list.innerHTML = "";
+
+      const items = DATA.filter(x => selected.has(x.n));
+      const total = items.length;
+      document.getElementById("selected-count").textContent = total;
+
+      const summary = items.reduce((acc, it) => {
+        acc[it.c] = (acc[it.c] || 0) + 1;
+        return acc;
+      }, {});
+      const txt = Object.entries(summary).map(([k, v]) => `${k}: ${v}`).join(" · ");
+      document.getElementById("selected-summary").textContent = txt ? `(${txt})` : "";
+
+      items.forEach(it => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.innerHTML = `<span>${it.n}</span>`;
+        const btn = document.createElement("button");
+        btn.setAttribute("aria-label", `Quitar ${it.n}`);
+        btn.textContent = "✕";
+        btn.addEventListener("click", () => {
+          selected.delete(it.n);
+          const row = document.querySelector(`.item[data-name="${CSS.escape(it.n)}"] input[type=checkbox]`);
+          if (row) row.checked = false;
+          persist(); updateSelectedPanel();
+        });
+        chip.appendChild(btn);
+        list.appendChild(chip);
+      });
+    }
+
+    function persist() {
+      localStorage.setItem(KEY, JSON.stringify([...selected]));
+    }
+
+    document.getElementById("q").addEventListener("input", (e) => { query = e.target.value.trim().toLowerCase(); render(); });
+    document.querySelectorAll(".filters .btn").forEach(b => b.addEventListener("click", () => {
+      categoryFilter = b.dataset.filter;
+      document.querySelectorAll(".filters .btn").forEach(x => x.classList.remove("primary"));
+      b.classList.add("primary");
+      render();
+    }));
+    document.querySelector('[data-filter="all"]').classList.add("primary");
+
+    document.getElementById("clear").addEventListener("click", () => {
+      selected.clear();
+      persist();
+      render();
+    });
+
+    document.getElementById("copy").addEventListener("click", async () => {
+      const items = DATA.filter(x => selected.has(x.n));
+      if (!items.length) return;
+      const byCat = items.reduce((acc, it) => {
+        (acc[it.c] ||= []).push(it.n);
+        return acc;
+      }, {});
+      let text = "Alimentos seleccionados\n\n";
+      for (const [cat, arr] of Object.entries(byCat)) {
+        text += `• ${cat} (${arr.length})\n  - ${arr.join("\n  - ")}\n\n`;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        alert("Lista copiada al portapapeles. ✅");
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text; document.body.appendChild(ta);
+        ta.select(); document.execCommand("copy"); ta.remove();
+        alert("Lista copiada (método alterno). ✅");
+      }
+    });
+
+    // Inicializar interfaz
+    render();
+  </script>
+</body>
+</html>
